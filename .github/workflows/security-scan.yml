@@ -43,7 +43,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes clamav
       - name: Update malware signatures
-        run: sudo freshclam
+        run: |
+          # Stop the background updater if the runner image started it; otherwise
+          # it can hold freshclam's log lock and make the scan fail.
+          sudo systemctl stop clamav-freshclam.service 2>/dev/null || true
+          sudo freshclam --stdout --verbose
       - name: Scan checked-out repository
         run: |
           clamscan --recursive --infected --exclude-dir='^./.git' .
