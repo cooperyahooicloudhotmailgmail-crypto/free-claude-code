@@ -112,3 +112,30 @@ A read-only preflight script has been added at `scripts/android/check-environmen
 2. Inspect runtime imports and platform-specific code for unsupported native dependencies.
 3. Build a minimal dependency install/test matrix for Termux ARM64 before adding an installer.
 4. Test on a real non-rooted Android device or a representative Termux environment. Do not claim a working Android release based only on desktop CI.
+
+
+## Scope update — Termux-native Android runtime (supersedes APK work)
+
+The user has clarified that a standalone APK is **not required**. The target is to run FCC directly on Android through a terminal environment, with Termux ARM64 as the initial target. Do not spend effort building a native APK or Android UI wrapper for v1. Keep the existing desktop version and `main` branch unchanged.
+
+### Revised architecture
+
+- Use Termux as the Android runtime and shell environment.
+- First prove whether the exact Python 3.14.10 requirement and the complete dependency graph can be installed and run on supported Termux ARM64 devices.
+- If the exact Python requirement or a required native dependency is unavailable, investigate a reproducible, supported Termux-compatible build or a carefully reviewed compatibility change. Do not silently loosen the Python pin or patch dependency constraints without tests.
+- Once the runtime is proven, provide a Termux-specific installer and lifecycle commands (start, stop, status, update, uninstall). Do not reuse the desktop installer unchanged.
+- Keep FCC bound to loopback by default, protect credentials in Termux-private storage, and document Android background/battery restrictions.
+- Make the existing Admin UI usable in the phone browser where feasible; no separate APK is in scope.
+- Clearly distinguish supported terminal workflows from desktop-only integrations. Do not imply every integrated coding agent works on Android.
+
+### Revised verification gates
+
+1. Confirm Termux ARM64 and the exact Python runtime.
+2. Install and import every required dependency from a clean Termux environment.
+3. Run existing automated tests and Android-specific shell checks.
+4. Start FCC, access the Admin UI locally in an Android browser, configure a provider, and complete a basic request.
+5. Verify at least one supported coding-agent workflow on-device.
+6. Verify localhost-only defaults, credential handling, storage boundaries, and lifecycle scripts.
+7. Record device model, Android version, Termux source/version, commands, and results. If no real device is available, mark device verification as pending.
+
+**Release status:** Android/Termux remains in development until these gates pass. The preflight script is diagnostic only and is not an installer or compatibility certification.
