@@ -85,7 +85,7 @@ Free-tier availability and limits are controlled by each provider and may change
    pkg-config --version
    ```
 
-   The current project metadata pins Python **3.14.10**. The exact interpreter and all native dependencies still need to be verified on Termux. If the Python version does not match, stop rather than trying to force-install the desktop package.
+   The project requires Python **3.14.10 or newer within the 3.14 series** (currently `>=3.14.10,<3.15`). The exact interpreter and all native dependencies still need to be verified on Termux. If the Python version does not match, stop rather than trying to force-install the desktop package.
 
 5. Clone the Android development branch and run its read-only check:
 
