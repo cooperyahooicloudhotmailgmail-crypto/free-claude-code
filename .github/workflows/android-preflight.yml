@@ -1,3 +1,4 @@
+# Re-triggered after a GitHub Actions startup failure; run the full preflight on push.
 name: Android preflight checks
 
 on:
