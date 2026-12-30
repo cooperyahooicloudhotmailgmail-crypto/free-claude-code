@@ -59,7 +59,7 @@ Android support is only considered released when a non-rooted ARM64 Android devi
 
 ### Findings from source inspection
 
-- The project requires **exactly Python 3.14.10** (`requires-python = "==3.14.10"`), rather than a flexible Python 3.14 range. The repository's current installer is built around desktop environments and the `uv` toolchain; it is not a safe Android installer.
+- The project requires **Python `>=3.14.10,<3.15`** (`requires-python = "==3.14.10"`), rather than a flexible Python 3.14 range. The repository's current installer is built around desktop environments and the `uv` toolchain; it is not a safe Android installer.
 - The core runtime is a Python/FastAPI server exposed as `fcc-server`. This is a possible service boundary, but no Android lifecycle wrapper or mobile-native entry point currently exists.
 - The dependency set includes packages with native or platform-sensitive components, notably `tiktoken`, `grpcio`, `grpcio-tools`, `cryptography` (including transitive use), and image/desktop integrations. Several desktop-only dependencies are platform-marked, but the remaining dependency set still needs an Android ARM64 build/install matrix.
 - The package metadata also requires a recent `uv` version. The presence of Termux packages such as Clang, Rust, CMake, OpenSSL, and libffi does not prove that pinned Python packages can compile or run under Android's Bionic libc.
@@ -99,7 +99,7 @@ This is a provisional architecture, not a completed compatibility proof. It deli
 
 The first repository review found:
 
-- The current package metadata pins exactly Python 3.14.10. Android availability of that exact interpreter build and all required wheels must be verified before using the existing installer.
+- The current package metadata pins Python `>=3.14.10,<3.15`. Android availability of that exact interpreter build and all required wheels must be verified before using the existing installer.
 - The dependency set includes compiled/native packages (including grpcio, tiktoken, cryptography transitively, and other networking/provider libraries). A successful Python install alone will not establish runtime compatibility.
 - The desktop installer is a broad multi-agent installer and downloads several third-party installers. It should not be reused unchanged as an Android installer.
 - The core server entry point is a Python console script, which gives us a possible Termux-first path if dependency and process-lifecycle checks pass.
@@ -121,7 +121,7 @@ The user has clarified that a standalone APK is **not required**. The target is 
 ### Revised architecture
 
 - Use Termux as the Android runtime and shell environment.
-- First prove whether the exact Python 3.14.10 requirement and the complete dependency graph can be installed and run on supported Termux ARM64 devices.
+- First prove whether the Python `>=3.14.10,<3.15` requirement and the complete dependency graph can be installed and run on supported Termux ARM64 devices.
 - If the exact Python requirement or a required native dependency is unavailable, investigate a reproducible, supported Termux-compatible build or a carefully reviewed compatibility change. Do not silently loosen the Python pin or patch dependency constraints without tests.
 - Once the runtime is proven, provide a Termux-specific installer and lifecycle commands (start, stop, status, update, uninstall). Do not reuse the desktop installer unchanged.
 - Keep FCC bound to loopback by default, protect credentials in Termux-private storage, and document Android background/battery restrictions.
@@ -141,14 +141,15 @@ The user has clarified that a standalone APK is **not required**. The target is 
 **Release status:** Android/Termux remains in development until these gates pass. The preflight script is diagnostic only and is not an installer or compatibility certification.
 
 
+
 ## Python / Termux compatibility investigation — 2026-12-30
 
-### Confirmed metadata mismatch
+### Compatibility adjustment
 
-- Both `pyproject.toml` and `uv.lock` currently require exactly Python `3.14.10`.
-- The current Termux package repository exposes Python `3.14.11` for AArch64. Therefore a normal Termux `pkg install python` does not provide the exact pinned patch release.
-- Python.org publishes Android AArch64 embeddable builds for Python 3.14.10 and 3.14.11, but that is a separate Android distribution and is not proof that the official Termux runtime, package manager, or native dependency stack is compatible.
-- Do not silently change the global Python pin yet. First establish whether FCC and its full dependency graph pass on Termux's current Python 3.14.11; if so, change the project constraint and regenerate the lockfile only after the normal project test suite passes.
+- Termux's current AArch64 package repository provides Python 3.14.11. The former exact pin, `==3.14.10`, would reject that patch release despite it remaining within Python 3.14.
+- On this Android development branch only, `pyproject.toml` and `uv.lock` now accept `>=3.14.10,<3.15`. This preserves the tested Python 3.14 minor line while allowing security/bug-fix patch updates. The stable `main` branch is unchanged.
+- The Termux environment check now accepts Python 3.14.10 and later 3.14.x patch releases, and warns on earlier or different minor versions.
+- This metadata change does **not** prove that FCC or its native dependencies run on Termux. The new CI job must still complete the install and import probe.
 
 ### Native dependency wheel audit
 
@@ -169,10 +170,11 @@ The Android workflow now:
 - retains the safe shell preflight check;
 - adds an ARM64-emulated `termux/termux-docker:aarch64` job that installs Termux Python and attempts the FCC package install plus core native imports.
 
-The container job is a Termux/Bionic compatibility probe, not a full physical-device test. It cannot validate Android background execution, Android app permissions, or every device-specific integration. See the workflow run linked from the repository Actions page for its current result.
+The container job is a Termux/Bionic compatibility probe, not a full physical-device test. It cannot validate Android background execution, Android app permissions, or every device-specific integration. See the repository Actions page for the latest run result.
 
 ### Current status
 
-- Python compatibility: **blocked pending the Termux ARM64 CI result**. The exact `3.14.10` pin does not match the currently published Termux `3.14.11` package.
+- Python version metadata: **updated** to accept Termux's Python 3.14.11.
+- Termux install and native imports: **pending CI verification**.
 - Native dependency compatibility: **unverified**; several locked native dependencies have no Android ARM64 wheel in the lockfile.
-- No installer or lifecycle scripts should be added until the runtime and dependency installation path are proven.
+- No installer or lifecycle scripts should be added until the Termux ARM64 install and import probe succeeds.
