@@ -63,26 +63,46 @@ Free-tier availability and limits are controlled by each provider and may change
 ### Android compatibility preflight (Termux)
 
 1. Install **Termux** from its official source: [termux.dev](https://termux.dev/). Avoid unofficial repackaged APKs.
-2. Open Termux and update its package index:
+2. Open Termux and update its package index and installed base packages:
 
    ```sh
-   pkg update
+   pkg update && pkg upgrade
    ```
 
-3. Install Git and curl:
+3. Install the broader Android development and diagnostic toolchain:
 
    ```sh
-   pkg install git curl
+   pkg install git curl wget openssh python clang make cmake pkg-config rust openssl libffi
    ```
 
-4. Download this development branch:
+   These packages provide source-control and download tools, a Python interpreter,
+   and common native build tools/libraries that may be needed when checking
+   Python packages with compiled components. Installing them does **not** mean
+   FCC's dependencies are Android-compatible, and it does not install FCC.
+
+4. Check the tools and Python version:
+
+   ```sh
+   uname -m
+   python --version
+   clang --version
+   cmake --version
+   pkg-config --version
+   ```
+
+   The current project metadata pins Python **3.14.10**. If Termux's available
+   Python version does not match, stop here rather than trying to force-install
+   the desktop package. The Android runtime still needs a verified dependency
+   path.
+
+5. Download this development branch:
 
    ```sh
    git clone --branch android-support-v1 --single-branch https://github.com/cooperyahooicloudhotmailgmail-crypto/free-claude-code.git
    cd free-claude-code
    ```
 
-5. Run the read-only environment check:
+6. Run the read-only environment check:
 
    ```sh
    sh scripts/android/check-environment.sh
