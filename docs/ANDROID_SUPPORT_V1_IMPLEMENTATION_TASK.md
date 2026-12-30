@@ -18,8 +18,8 @@ Make Free Claude Code usable directly on a non-rooted Android phone through a te
 
 1. Review `docs/ANDROID_SUPPORT_V1_PLAN.md` and `scripts/android/check-environment.sh`; continue the code and dependency compatibility audit.
 2. Establish Termux on non-rooted Android ARM64 as the initial target. Document prerequisites and known limitations.
-3. Prove whether the project's exact Python 3.14.10 requirement can be satisfied in Termux. Verify the complete dependency graph, including packages with native components such as grpcio and tiktoken. Do not claim compatibility based on the preflight script alone.
-4. If the exact interpreter or dependencies are blocked, investigate a reproducible Termux-compatible build or a minimal, justified compatibility change. Do not loosen version pins without checking project compatibility and running tests.
+3. Prove whether the project's Python `>=3.14.10,<3.15` requirement can be satisfied in Termux. Verify the complete dependency graph, including packages with native components such as grpcio and tiktoken. Do not claim compatibility based on the preflight script alone.
+4. If the supported interpreter range or dependencies are blocked, investigate a reproducible Termux-compatible build or a minimal, justified compatibility change. Do not loosen version pins without checking project compatibility and running tests.
 5. After the runtime is proven, implement a safe, repeatable Termux-native installation path. Do not reuse the desktop installer unchanged and do not pipe unreviewed remote scripts directly into a shell.
 6. Add Android-specific start, stop, status, update, and uninstall commands. Make operations idempotent, preserve user data where appropriate, and provide actionable errors.
 7. Bind the service to localhost by default. Never silently expose a network port. Document Android process lifecycle, battery optimisation, and background-execution limitations.
