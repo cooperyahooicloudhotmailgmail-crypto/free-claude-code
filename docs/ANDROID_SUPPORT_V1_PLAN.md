@@ -54,3 +54,21 @@ Android support is only considered released when a non-rooted ARM64 Android devi
 - Android work stays on `android-support-v1` until reviewed and tested.
 - Do not merge this branch into `main` or replace the stable version until the user explicitly approves the release.
 - Keep Android-specific limitations and supported device/runtime versions documented.
+
+## Initial audit findings
+
+The first repository review found:
+
+- The current package metadata pins exactly Python 3.14.10. Android availability of that exact interpreter build and all required wheels must be verified before using the existing installer.
+- The dependency set includes compiled/native packages (including grpcio, tiktoken, cryptography transitively, and other networking/provider libraries). A successful Python install alone will not establish runtime compatibility.
+- The desktop installer is a broad multi-agent installer and downloads several third-party installers. It should not be reused unchanged as an Android installer.
+- The core server entry point is a Python console script, which gives us a possible Termux-first path if dependency and process-lifecycle checks pass.
+
+A read-only preflight script has been added at `scripts/android/check-environment.sh`. It checks for Termux, architecture, basic tools, Python/uv presence, and writable Termux directories. It deliberately does not install packages or modify device settings. Passing this preflight is not an Android compatibility certification.
+
+## Immediate next checks
+
+1. Validate the preflight script with a POSIX shell syntax check.
+2. Inspect runtime imports and platform-specific code for unsupported native dependencies.
+3. Build a minimal dependency install/test matrix for Termux ARM64 before adding an installer.
+4. Test on a real non-rooted Android device or a representative Termux environment. Do not claim a working Android release based only on desktop CI.
