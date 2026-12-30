@@ -45,8 +45,20 @@ if command -v python3 >/dev/null 2>&1; then
     if [ -n "$python_version" ]; then
         pass "Python version: $python_version"
         case "$python_version" in
-            3.14.*) pass "Python version matches the repository's current 3.14 requirement" ;;
-            *) warn "Repository currently requires Python 3.14.10; compatibility with this version is not established" ;;
+            3.14.*)
+                python_patch=${python_version#3.14.}
+                case "$python_patch" in
+                    ''|*[!0-9]*) warn "Could not parse the Python 3.14 patch version" ;;
+                    *)
+                        if [ "$python_patch" -ge 10 ]; then
+                            pass "Python $python_version satisfies the project's >=3.14.10,<3.15 requirement"
+                        else
+                            warn "Project requires Python >=3.14.10,<3.15; found $python_version"
+                        fi
+                        ;;
+                esac
+                ;;
+            *) warn "Project requires Python >=3.14.10,<3.15; found $python_version" ;;
         esac
     else
         warn "Python is present but its version could not be read"
