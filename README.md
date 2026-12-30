@@ -55,32 +55,27 @@ Free-tier availability and limits are controlled by each provider and may change
   <p><em>A native Codex session in FCC's browser UI.</em></p>
 </div>
 
-## Android (in development)
+## Android / Termux (in development)
 
 > [!IMPORTANT]
-> Android support is not released yet. There is currently **no installable APK** and the existing desktop installer is not an Android installer. Do not follow the macOS/Linux or Windows installation commands below on Android. The steps here only check whether an Android device is a plausible target; they do not install or run FCC.
+> Android support is not released yet. The current goal is to run FCC directly in a terminal on Android using Termux. **A standalone APK is not required for this version.** Do not use the macOS/Linux or Windows installer commands below on Android.
 
-### Android compatibility preflight (Termux)
+### Check your Termux environment
 
-1. Install **Termux** from its official source: [termux.dev](https://termux.dev/). Avoid unofficial repackaged APKs.
-2. Open Termux and update its package index and installed base packages:
+1. Install Termux from its official source: [termux.dev](https://termux.dev/). Avoid unofficial repackaged APKs.
+2. Open Termux and update its packages:
 
    ```sh
    pkg update && pkg upgrade
    ```
 
-3. Install the broader Android development and diagnostic toolchain:
+3. Install diagnostic and build tools:
 
    ```sh
    pkg install git curl wget openssh python clang make cmake pkg-config rust openssl libffi
    ```
 
-   These packages provide source-control and download tools, a Python interpreter,
-   and common native build tools/libraries that may be needed when checking
-   Python packages with compiled components. Installing them does **not** mean
-   FCC's dependencies are Android-compatible, and it does not install FCC.
-
-4. Check the tools and Python version:
+4. Check the environment:
 
    ```sh
    uname -m
@@ -90,30 +85,21 @@ Free-tier availability and limits are controlled by each provider and may change
    pkg-config --version
    ```
 
-   The current project metadata pins Python **3.14.10**. If Termux's available
-   Python version does not match, stop here rather than trying to force-install
-   the desktop package. The Android runtime still needs a verified dependency
-   path.
+   The current project metadata pins Python **3.14.10**. The exact interpreter and all native dependencies still need to be verified on Termux. If the Python version does not match, stop rather than trying to force-install the desktop package.
 
-5. Download this development branch:
+5. Clone the Android development branch and run its read-only check:
 
    ```sh
    git clone --branch android-support-v1 --single-branch https://github.com/cooperyahooicloudhotmailgmail-crypto/free-claude-code.git
    cd free-claude-code
-   ```
-
-6. Run the read-only environment check:
-
-   ```sh
    sh scripts/android/check-environment.sh
    ```
 
-The check reports the device architecture and whether basic tools are present. It does not install dependencies, change Android settings, access personal files, or prove that FCC's Python dependencies and coding agents work on Android.
+The check reports basic environment details. It does not install or run FCC, and passing it does not prove dependency compatibility. **Do not run the desktop install script in Termux.**
 
-**Do not run the desktop install script in Termux.** Android runtime and dependency compatibility are still being assessed. A separate Android installation guide will be published after a supported runtime is implemented and tested. An APK will be linked here only after a real build has succeeded and the app has been validated; until then, no APK download is available.
+The development target is a Termux-native runtime, with the FCC server and its terminal workflows running on the phone and the Admin UI accessed in the phone's browser where supported. Android background-process and battery restrictions may affect long-running sessions. Installation and end-to-end use instructions will be added only after they have been verified on a supported Android environment.
 
-For the development requirements and current status, see [Android support plan](docs/ANDROID_SUPPORT_V1_PLAN.md) and [APK deliverable requirements](docs/ANDROID_APK_DELIVERABLE.md).
-
+For current blockers and verification requirements, see the [Android support plan](docs/ANDROID_SUPPORT_V1_PLAN.md).
 ---
 
 ## Quick Start
