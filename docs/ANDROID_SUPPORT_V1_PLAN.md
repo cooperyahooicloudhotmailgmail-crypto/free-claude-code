@@ -55,6 +55,46 @@ Android support is only considered released when a non-rooted ARM64 Android devi
 - Do not merge this branch into `main` or replace the stable version until the user explicitly approves the release.
 - Keep Android-specific limitations and supported device/runtime versions documented.
 
+## Compatibility audit — expanded findings
+
+### Findings from source inspection
+
+- The project requires **exactly Python 3.14.10** (`requires-python = "==3.14.10"`), rather than a flexible Python 3.14 range. The repository's current installer is built around desktop environments and the `uv` toolchain; it is not a safe Android installer.
+- The core runtime is a Python/FastAPI server exposed as `fcc-server`. This is a possible service boundary, but no Android lifecycle wrapper or mobile-native entry point currently exists.
+- The dependency set includes packages with native or platform-sensitive components, notably `tiktoken`, `grpcio`, `grpcio-tools`, `cryptography` (including transitive use), and image/desktop integrations. Several desktop-only dependencies are platform-marked, but the remaining dependency set still needs an Android ARM64 build/install matrix.
+- The package metadata also requires a recent `uv` version. The presence of Termux packages such as Clang, Rust, CMake, OpenSSL, and libffi does not prove that pinned Python packages can compile or run under Android's Bionic libc.
+- The current Admin UI and API can potentially be exposed through a localhost-only mobile client, but a repository-wide UI/API and authentication review is still required before implementing that client.
+- No Android Gradle project, Android manifest, APK build workflow, or verified APK artifact was present in the inspected Android deliverables. No physical Android device or emulator is connected to this development session, so install/launch and provider-workflow validation cannot be performed here.
+
+### Architecture decision
+
+Do **not** claim that the existing Python package can be embedded in a self-contained APK yet. The lowest-risk first architecture to investigate is:
+
+1. Keep the existing Python/FastAPI engine as a separate runtime, initially evaluated under Termux ARM64.
+2. Build a native Android APK as a mobile control client only if the server's authenticated localhost API can support the required workflow safely.
+3. Keep the service bound to loopback by default. The APK must not silently expose the service to a LAN.
+4. Treat a companion Termux runtime as a clearly disclosed requirement unless and until an embedded runtime is proven to support every required dependency.
+5. Do not produce a placeholder APK and describe it as a working FCC app. The APK deliverable must connect to a working engine and pass an end-to-end workflow.
+
+This is a provisional architecture, not a completed compatibility proof. It deliberately avoids promising that installing the APK alone will install or run the complete product.
+
+### Blockers and evidence
+
+- **Python runtime:** exact 3.14.10 availability in Termux and Android compatibility have not been verified.
+- **Native dependencies:** Android ARM64 wheels or reproducible source builds have not been verified for the complete dependency graph.
+- **Agent compatibility:** the installer integrates many external coding agents; their Android/Termux support must be checked individually. Do not assume desktop agents run on Android.
+- **APK packaging:** no Android project or build pipeline currently exists on this branch.
+- **Device validation:** no emulator or physical Android device is available in this session.
+
+### Implementation sequence
+
+1. Add an Android-specific dependency audit and CI checks that can run on Linux without modifying desktop behaviour.
+2. Test the exact Python version and native dependency installation path on an Android ARM64/Termux environment; stop safely if the pinned runtime cannot be obtained.
+3. Audit the server's bind address, authentication, configuration storage, and Admin UI mobile responsiveness.
+4. Implement lifecycle and storage handling only after the runtime is proven; otherwise implement and document a companion-runtime client architecture.
+5. Add a real Gradle APK workflow, structural checks, and an artifact upload. Do not label a client-only APK as a standalone FCC installation.
+6. Complete emulator/device installation, launch, provider configuration, and at least one coding workflow before marking Android v1 complete.
+
 ## Initial audit findings
 
 The first repository review found:
