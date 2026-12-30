@@ -11,7 +11,7 @@ Run Free Claude Code directly on an Android phone or tablet through Termux. This
 </div>
 
 > [!WARNING]
-> **Android support is not ready for normal installation yet.** The instructions below prepare and check your Android environment; they do not install a working FCC runtime. The project currently requires **Python 3.14.10 or newer, but below 3.15**, and the complete dependency set has not yet been proven on Termux. Do not try the desktop installer in Termux. Do not treat a successful environment check as proof that FCC works.
+> **Android support is not ready for normal installation yet.** The instructions below prepare and check your Android environment; they do not install a working FCC runtime. The project requires **Python `>=3.14.10,<3.15`**. The Termux ARM64 CI environment has now supplied Python **3.14.11**, but the complete dependency installation and native import checks have not yet run successfully. Do not try the desktop installer in Termux. Do not treat a successful environment check as proof that FCC works.
 
 ## 1. What this Android version is
 
@@ -106,6 +106,18 @@ https://github.com/cooperyahooicloudhotmailgmail-crypto/free-claude-code/actions
 
 Open the latest **Android preflight checks** run and inspect each job. A shell-check success is not the same as a successful Android dependency installation.
 
+### Latest verified CI result — 30 December 2026
+
+The latest run is [Android preflight checks — run #13](https://github.com/cooperyahooicloudhotmailgmail-crypto/free-claude-code/actions/runs/52851509901), on commit `3b498234`.
+
+- **Android preflight script:** passed. Shell syntax, whitespace, and the read-only safety checks passed.
+- **Termux ARM64 environment:** Python 3.14.11 installed successfully and passed the project's Python version check.
+- **FCC package installation:** not reached. The job stopped while copying the checked-out source because the Termux container did not have `/tmp` available (`cp: cannot create directory '/tmp/free-claude-code': No such file or directory`).
+- **Native dependency imports:** not run. The CI failure is currently an environment setup issue, not evidence that the FCC dependencies are compatible or incompatible.
+- **Real Android device:** not tested. The CI container is an ARM64-emulated Termux environment, not a physical phone.
+
+The next CI fix is to create/use a writable temporary directory inside the Termux container before copying the source, then rerun the package installation and import probe.
+
 The Android team is checking:
 
 1. Whether Termux ARM64 can provide the exact required Python version.
@@ -116,7 +128,7 @@ The Android team is checking:
 
 ## 9. What is not available yet
 
-Until the checks above pass, there is no verified Android command to install, start, stop, update, or uninstall FCC. Do not run the desktop install or uninstall scripts in Termux.
+Until the checks above pass, there is no verified Android command to install, start, stop, update, or uninstall FCC. Do not run the desktop install or uninstall scripts in Termux. The latest CI run has only confirmed the Python version and preflight checks; it has not installed FCC.
 
 There is currently no verified Android release, no verified Termux installation command for FCC, and no claim that every supported desktop agent works on Android.
 
