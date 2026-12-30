@@ -5,17 +5,23 @@ on:
     branches:
       - android-support-v1
     paths:
+      - "pyproject.toml"
+      - "uv.lock"
+      - "src/**"
       - "scripts/android/**"
       - "docs/ANDROID_SUPPORT_V1_PLAN.md"
-      - "docs/ANDROID_APK_DELIVERABLE.md"
+      - "docs/ANDROID_SUPPORT_V1_IMPLEMENTATION_TASK.md"
       - ".github/workflows/android-preflight.yml"
   pull_request:
     branches:
       - main
     paths:
+      - "pyproject.toml"
+      - "uv.lock"
+      - "src/**"
       - "scripts/android/**"
       - "docs/ANDROID_SUPPORT_V1_PLAN.md"
-      - "docs/ANDROID_APK_DELIVERABLE.md"
+      - "docs/ANDROID_SUPPORT_V1_IMPLEMENTATION_TASK.md"
       - ".github/workflows/android-preflight.yml"
   workflow_dispatch:
 
@@ -45,3 +51,28 @@ jobs:
           grep -Fq 'does not prove that all native' scripts/android/check-environment.sh
           grep -Fq 'requires Python 3.14.10' docs/ANDROID_SUPPORT_V1_PLAN.md || grep -Fq 'exactly Python 3.14.10' docs/ANDROID_SUPPORT_V1_PLAN.md
           ! grep -Eq '(^|[[:space:]])(rm|rm -rf|sudo)([[:space:]]|$)' scripts/android/check-environment.sh
+
+  termux-aarch64-python:
+    name: Probe Python and package install in Termux ARM64
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Enable ARM64 emulation
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Install FCC in a Termux ARM64 environment
+        shell: bash
+        run: |
+          set -euxo pipefail
+          docker run --rm --privileged --platform linux/arm64 termux/termux-docker:aarch64 \
+            bash -lc '
+              set -eux
+              apt update
+              apt install -y python python-pip clang make cmake pkg-config rust openssl libffi
+              python --version
+              python -c "import sys; assert sys.version_info[:3] == (3, 14, 10), f\"FCC currently pins Python 3.14.10; Termux supplied {sys.version.split()[0]}\""
+              python -m pip install --no-cache-dir .
+              python -c "import fastapi, grpc, tiktoken, pydantic; print(\"Core native imports passed\")"
+            '
