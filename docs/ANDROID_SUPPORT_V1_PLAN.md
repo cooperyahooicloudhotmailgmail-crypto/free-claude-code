@@ -1,180 +1,70 @@
-# Android Support — Version 1 Development Plan
+# Android / Termux Support Plan
 
-This branch, `android-support-v1`, is the isolated development line for Android support. The existing `main` branch is intentionally unchanged and remains the stable version.
+## Scope
 
-## Objective
+The Android v1 target is **Free Claude Code running directly inside Termux** on a non-rooted ARM64 Android device. A standalone APK, Android Studio project, or native Android wrapper is not part of this v1 scope.
 
-Make Free Claude Code usable directly on a non-rooted Android phone or tablet, prioritising ARM64 devices.
+Development and verification changes are being made on `main` as requested. The existing desktop workflows and supported desktop platforms must remain intact.
 
-## Phase 1 — Compatibility audit
+## Current status
 
-Before changing runtime behaviour, audit:
+Android/Termux support remains **experimental and unverified**. Do not advertise a working Android install until the release gates below pass.
 
-- Python and `uv` support on Android/Termux ARM64.
-- Native dependencies and packages that require Linux-specific APIs or compiled wheels.
-- Existing server, Admin UI, launchers, filesystem access, and provider integrations.
-- Android process lifecycle, battery optimisation, and background execution constraints.
-- Which coding-agent clients can actually run in Termux and which are desktop-only.
+Known facts:
+- Project metadata requires Python `>=3.14.10,<3.15`.
+- Termux ARM64 has previously supplied Python 3.14.11 in the emulated CI container.
+- Several locked dependencies have no Android ARM64 wheel entries, including grpcio, grpcio-tools, tiktoken, pydantic-core, cryptography, frozenlist, multidict, propcache, and yarl. They may build from source, but that has not been established.
+- The existing preflight script is diagnostic only. It does not install FCC or verify native dependencies.
+- No physical Android device has been validated in this development session.
 
-Record findings and do not advertise unsupported features as working.
+## Architecture
 
-## Phase 2 — Android runtime
+1. Use Termux as the Python and shell runtime.
+2. Keep the service bound to loopback by default; do not expose it to a LAN unless the user explicitly configures authenticated remote access.
+3. Keep credentials and FCC data in Termux-private storage. Do not request broad Android storage access without a demonstrated need.
+4. Use a Termux-specific install and lifecycle flow. Do not reuse the desktop installer unchanged.
+5. Open the existing Admin UI in the phone browser where its layout and API behaviour support it.
+6. Describe coding-agent integrations individually. Do not assume desktop agents work in Termux.
 
-Preferred first implementation: a documented Termux-based installation, if the dependency audit confirms it is viable. Avoid root requirements.
+## CI and test strategy
 
-Provide Android-specific commands or scripts for setup, start, stop, status, update, and uninstall. Keep the existing desktop installation paths unchanged.
+The Android preflight workflow runs on changes to Android-relevant source, metadata, scripts, and documentation, and can also be run manually. It performs:
 
-## Phase 3 — Mobile experience and security
+- POSIX shell syntax and read-only safety checks.
+- An ARM64-emulated Termux container probe.
+- Python version verification.
+- FCC package installation attempt.
+- Core native dependency import checks.
 
-- Make the Admin UI practical on a phone-sized browser.
-- Restrict project access to user-selected directories and follow Android storage permissions.
-- Keep provider credentials and authentication tokens protected.
-- Bind services to localhost by default; remote access must require explicit authenticated configuration.
-- Explain Android background-process and battery restrictions honestly.
+This container is useful compatibility evidence but is not equivalent to a physical Android device. The general CI workflow also runs on pushes to `main`, manual dispatch, and pull requests; it covers the existing quality, pytest, and Playwright suites.
 
-## Phase 4 — Verification
+A GitHub Actions **startup failure** means the runner did not start the workflow. It is distinct from a job that started and failed a command. Review job logs before attributing a failure to project code.
 
-Add automated tests for supported logic and document physical-device/emulator checks:
+## Release gates
 
-1. Clean install on ARM64 Android/Termux without root.
-2. Server startup and shutdown.
-3. Admin UI access from the same device.
-4. Provider configuration and a basic model request.
-5. At least one coding-agent workflow, if compatible.
-6. Storage permission boundaries and authentication.
-7. Update and uninstall behaviour.
+Do not mark Android support as ready until all applicable gates have evidence:
 
-## Acceptance criteria
+1. A clean Termux ARM64 environment can install the complete required dependency set.
+2. Required native modules install and import successfully.
+3. Existing project quality checks and tests pass.
+4. FCC starts reliably and listens on localhost by default.
+5. The Admin UI loads in an Android browser on the same device.
+6. A provider can be configured and a basic request succeeds.
+7. At least one supported coding-agent workflow completes on-device.
+8. Start, stop, status, update, and uninstall commands are tested.
+9. Credentials and user data remain in Termux-private storage.
+10. Android background execution and battery restrictions are documented.
 
-Android support is only considered released when a non-rooted ARM64 Android device can complete the supported install, launch FCC, open the Admin UI, configure a provider, and run at least one verified coding workflow.
+If no physical device is available, device-specific gates must remain explicitly pending.
 
-## Release and compatibility policy
+## Dependency compatibility investigation
 
-- `main` remains the existing stable desktop version.
-- Android work stays on `android-support-v1` until reviewed and tested.
-- Do not merge this branch into `main` or replace the stable version until the user explicitly approves the release.
-- Keep Android-specific limitations and supported device/runtime versions documented.
+The absence of Android ARM64 wheels for several packages is a build risk, not proof of incompatibility. The CI probe should retain clear failure output for the package that cannot install or import. If a dependency fails, investigate a reproducible Termux-supported build or an upstream-supported alternative. Do not silently loosen dependency constraints or claim compatibility based on a partial install.
 
-## Compatibility audit — expanded findings
+## Safe preflight script
 
-### Findings from source inspection
+`scripts/android/check-environment.sh` is intentionally read-only. It checks Termux detection, architecture, basic commands, Python version, and writable Termux directories. It must not install packages, change settings, delete files, or access unrelated user data.
 
-- The project requires **Python `>=3.14.10,<3.15`** (`requires-python = "==3.14.10"`), rather than a flexible Python 3.14 range. The repository's current installer is built around desktop environments and the `uv` toolchain; it is not a safe Android installer.
-- The core runtime is a Python/FastAPI server exposed as `fcc-server`. This is a possible service boundary, but no Android lifecycle wrapper or mobile-native entry point currently exists.
-- The dependency set includes packages with native or platform-sensitive components, notably `tiktoken`, `grpcio`, `grpcio-tools`, `cryptography` (including transitive use), and image/desktop integrations. Several desktop-only dependencies are platform-marked, but the remaining dependency set still needs an Android ARM64 build/install matrix.
-- The package metadata also requires a recent `uv` version. The presence of Termux packages such as Clang, Rust, CMake, OpenSSL, and libffi does not prove that pinned Python packages can compile or run under Android's Bionic libc.
-- The current Admin UI and API can potentially be exposed through a localhost-only mobile client, but a repository-wide UI/API and authentication review is still required before implementing that client.
-- No Android Gradle project, Android manifest, APK build workflow, or verified APK artifact was present in the inspected Android deliverables. No physical Android device or emulator is connected to this development session, so install/launch and provider-workflow validation cannot be performed here.
+## Documentation policy
 
-### Architecture decision
-
-Do **not** claim that the existing Python package can be embedded in a self-contained APK yet. The lowest-risk first architecture to investigate is:
-
-1. Keep the existing Python/FastAPI engine as a separate runtime, initially evaluated under Termux ARM64.
-2. Build a native Android APK as a mobile control client only if the server's authenticated localhost API can support the required workflow safely.
-3. Keep the service bound to loopback by default. The APK must not silently expose the service to a LAN.
-4. Treat a companion Termux runtime as a clearly disclosed requirement unless and until an embedded runtime is proven to support every required dependency.
-5. Do not produce a placeholder APK and describe it as a working FCC app. The APK deliverable must connect to a working engine and pass an end-to-end workflow.
-
-This is a provisional architecture, not a completed compatibility proof. It deliberately avoids promising that installing the APK alone will install or run the complete product.
-
-### Blockers and evidence
-
-- **Python runtime:** exact 3.14.10 availability in Termux and Android compatibility have not been verified.
-- **Native dependencies:** Android ARM64 wheels or reproducible source builds have not been verified for the complete dependency graph.
-- **Agent compatibility:** the installer integrates many external coding agents; their Android/Termux support must be checked individually. Do not assume desktop agents run on Android.
-- **APK packaging:** no Android project or build pipeline currently exists on this branch.
-- **Device validation:** no emulator or physical Android device is available in this session.
-
-### Implementation sequence
-
-1. Add an Android-specific dependency audit and CI checks that can run on Linux without modifying desktop behaviour.
-2. Test the exact Python version and native dependency installation path on an Android ARM64/Termux environment; stop safely if the pinned runtime cannot be obtained.
-3. Audit the server's bind address, authentication, configuration storage, and Admin UI mobile responsiveness.
-4. Implement lifecycle and storage handling only after the runtime is proven; otherwise implement and document a companion-runtime client architecture.
-5. Add a real Gradle APK workflow, structural checks, and an artifact upload. Do not label a client-only APK as a standalone FCC installation.
-6. Complete emulator/device installation, launch, provider configuration, and at least one coding workflow before marking Android v1 complete.
-
-## Initial audit findings
-
-The first repository review found:
-
-- The current package metadata pins Python `>=3.14.10,<3.15`. Android availability of that exact interpreter build and all required wheels must be verified before using the existing installer.
-- The dependency set includes compiled/native packages (including grpcio, tiktoken, cryptography transitively, and other networking/provider libraries). A successful Python install alone will not establish runtime compatibility.
-- The desktop installer is a broad multi-agent installer and downloads several third-party installers. It should not be reused unchanged as an Android installer.
-- The core server entry point is a Python console script, which gives us a possible Termux-first path if dependency and process-lifecycle checks pass.
-
-A read-only preflight script has been added at `scripts/android/check-environment.sh`. It checks for Termux, architecture, basic tools, Python/uv presence, and writable Termux directories. It deliberately does not install packages or modify device settings. Passing this preflight is not an Android compatibility certification.
-
-## Immediate next checks
-
-1. Validate the preflight script with a POSIX shell syntax check.
-2. Inspect runtime imports and platform-specific code for unsupported native dependencies.
-3. Build a minimal dependency install/test matrix for Termux ARM64 before adding an installer.
-4. Test on a real non-rooted Android device or a representative Termux environment. Do not claim a working Android release based only on desktop CI.
-
-
-## Scope update — Termux-native Android runtime (supersedes APK work)
-
-The user has clarified that a standalone APK is **not required**. The target is to run FCC directly on Android through a terminal environment, with Termux ARM64 as the initial target. Do not spend effort building a native APK or Android UI wrapper for v1. Keep the existing desktop version and `main` branch unchanged.
-
-### Revised architecture
-
-- Use Termux as the Android runtime and shell environment.
-- First prove whether the Python `>=3.14.10,<3.15` requirement and the complete dependency graph can be installed and run on supported Termux ARM64 devices.
-- If the exact Python requirement or a required native dependency is unavailable, investigate a reproducible, supported Termux-compatible build or a carefully reviewed compatibility change. Do not silently loosen the Python pin or patch dependency constraints without tests.
-- Once the runtime is proven, provide a Termux-specific installer and lifecycle commands (start, stop, status, update, uninstall). Do not reuse the desktop installer unchanged.
-- Keep FCC bound to loopback by default, protect credentials in Termux-private storage, and document Android background/battery restrictions.
-- Make the existing Admin UI usable in the phone browser where feasible; no separate APK is in scope.
-- Clearly distinguish supported terminal workflows from desktop-only integrations. Do not imply every integrated coding agent works on Android.
-
-### Revised verification gates
-
-1. Confirm Termux ARM64 and the exact Python runtime.
-2. Install and import every required dependency from a clean Termux environment.
-3. Run existing automated tests and Android-specific shell checks.
-4. Start FCC, access the Admin UI locally in an Android browser, configure a provider, and complete a basic request.
-5. Verify at least one supported coding-agent workflow on-device.
-6. Verify localhost-only defaults, credential handling, storage boundaries, and lifecycle scripts.
-7. Record device model, Android version, Termux source/version, commands, and results. If no real device is available, mark device verification as pending.
-
-**Release status:** Android/Termux remains in development until these gates pass. The preflight script is diagnostic only and is not an installer or compatibility certification.
-
-
-
-## Python / Termux compatibility investigation — 2026-12-30
-
-### Compatibility adjustment
-
-- Termux's current AArch64 package repository provides Python 3.14.11. The former exact pin, `==3.14.10`, would reject that patch release despite it remaining within Python 3.14.
-- On this Android development branch only, `pyproject.toml` and `uv.lock` now accept `>=3.14.10,<3.15`. This preserves the tested Python 3.14 minor line while allowing security/bug-fix patch updates. The stable `main` branch is unchanged.
-- The Termux environment check now accepts Python 3.14.10 and later 3.14.x patch releases, and warns on earlier or different minor versions.
-- This metadata change does **not** prove that FCC or its native dependencies run on Termux. The new CI job must still complete the install and import probe.
-
-### Native dependency wheel audit
-
-Inspection of the checked-in `uv.lock` found an Android ARM64 wheel for `aiohttp`, but no Android ARM64 wheel entries for several important native/platform-sensitive packages, including:
-
-- `grpcio` and `grpcio-tools`
-- `tiktoken`
-- `pydantic-core`
-- `cryptography`
-- `frozenlist`, `multidict`, `propcache`, and `yarl`
-
-This does not prove these packages cannot be built for Termux. It means the lockfile does not currently provide prebuilt Android ARM64 wheels for them, so source builds or a verified alternative distribution may be required. Their build and runtime behaviour must be tested in a Bionic/Termux environment.
-
-### CI improvements
-
-The Android workflow now:
-- runs when `pyproject.toml`, `uv.lock`, source files, Android scripts, or Android docs change;
-- retains the safe shell preflight check;
-- adds an ARM64-emulated `termux/termux-docker:aarch64` job that installs Termux Python and attempts the FCC package install plus core native imports.
-
-The container job is a Termux/Bionic compatibility probe, not a full physical-device test. It cannot validate Android background execution, Android app permissions, or every device-specific integration. See the repository Actions page for the latest run result.
-
-### Current status
-
-- Python version metadata: **updated** to accept Termux's Python 3.14.11.
-- Termux install and native imports: **pending CI verification**.
-- Native dependency compatibility: **unverified**; several locked native dependencies have no Android ARM64 wheel in the lockfile.
-- No installer or lifecycle scripts should be added until the Termux ARM64 install and import probe succeeds.
+README instructions must refer to the current `main` branch and must not contain stale workflow results presented as current status. Update status only from actual GitHub Actions results. Never publish an FCC installation command until the installation path has been tested.
