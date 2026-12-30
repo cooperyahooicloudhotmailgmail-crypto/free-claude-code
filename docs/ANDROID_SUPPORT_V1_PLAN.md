@@ -139,3 +139,40 @@ The user has clarified that a standalone APK is **not required**. The target is 
 7. Record device model, Android version, Termux source/version, commands, and results. If no real device is available, mark device verification as pending.
 
 **Release status:** Android/Termux remains in development until these gates pass. The preflight script is diagnostic only and is not an installer or compatibility certification.
+
+
+## Python / Termux compatibility investigation — 2026-12-30
+
+### Confirmed metadata mismatch
+
+- Both `pyproject.toml` and `uv.lock` currently require exactly Python `3.14.10`.
+- The current Termux package repository exposes Python `3.14.11` for AArch64. Therefore a normal Termux `pkg install python` does not provide the exact pinned patch release.
+- Python.org publishes Android AArch64 embeddable builds for Python 3.14.10 and 3.14.11, but that is a separate Android distribution and is not proof that the official Termux runtime, package manager, or native dependency stack is compatible.
+- Do not silently change the global Python pin yet. First establish whether FCC and its full dependency graph pass on Termux's current Python 3.14.11; if so, change the project constraint and regenerate the lockfile only after the normal project test suite passes.
+
+### Native dependency wheel audit
+
+Inspection of the checked-in `uv.lock` found an Android ARM64 wheel for `aiohttp`, but no Android ARM64 wheel entries for several important native/platform-sensitive packages, including:
+
+- `grpcio` and `grpcio-tools`
+- `tiktoken`
+- `pydantic-core`
+- `cryptography`
+- `frozenlist`, `multidict`, `propcache`, and `yarl`
+
+This does not prove these packages cannot be built for Termux. It means the lockfile does not currently provide prebuilt Android ARM64 wheels for them, so source builds or a verified alternative distribution may be required. Their build and runtime behaviour must be tested in a Bionic/Termux environment.
+
+### CI improvements
+
+The Android workflow now:
+- runs when `pyproject.toml`, `uv.lock`, source files, Android scripts, or Android docs change;
+- retains the safe shell preflight check;
+- adds an ARM64-emulated `termux/termux-docker:aarch64` job that installs Termux Python and attempts the FCC package install plus core native imports.
+
+The container job is a Termux/Bionic compatibility probe, not a full physical-device test. It cannot validate Android background execution, Android app permissions, or every device-specific integration. See the workflow run linked from the repository Actions page for its current result.
+
+### Current status
+
+- Python compatibility: **blocked pending the Termux ARM64 CI result**. The exact `3.14.10` pin does not match the currently published Termux `3.14.11` package.
+- Native dependency compatibility: **unverified**; several locked native dependencies have no Android ARM64 wheel in the lockfile.
+- No installer or lifecycle scripts should be added until the runtime and dependency installation path are proven.
