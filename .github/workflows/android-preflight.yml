@@ -70,13 +70,16 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          docker run --rm --privileged --platform linux/arm64 termux/termux-docker:aarch64 \
-            bash -lc '
+          docker run --rm --privileged --platform linux/arm64 \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" \
+            termux/termux-docker:aarch64 bash -lc '
               set -eux
               apt update
               apt install -y python python-pip clang make cmake pkg-config rust openssl libffi
               python --version
               python -c "import sys; assert sys.version_info[:2] == (3, 14) and sys.version_info[2] >= 10, f\"FCC requires Python >=3.14.10,<3.15; Termux supplied {sys.version.split()[0]}\""
+              cp -R /workspace /tmp/free-claude-code
+              cd /tmp/free-claude-code
               python -m pip install --no-cache-dir .
               python -c "import fastapi, grpc, tiktoken, pydantic; print(\"Core native imports passed\")"
             '
