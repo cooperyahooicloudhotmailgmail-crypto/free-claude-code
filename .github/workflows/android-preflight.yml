@@ -34,6 +34,7 @@ concurrency:
 
 jobs:
   preflight-script:
+    timeout-minutes: 10
     name: Validate Android preflight script
     runs-on: ubuntu-latest
     steps:
@@ -55,6 +56,7 @@ jobs:
           ! grep -Eq '(^|[[:space:]])(rm|rm -rf|sudo)([[:space:]]|$)' scripts/android/check-environment.sh
 
   termux-aarch64-python:
+    timeout-minutes: 90
     name: Probe Python and package install in Termux ARM64
     runs-on: ubuntu-latest
     steps:
