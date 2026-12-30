@@ -55,6 +55,47 @@ Free-tier availability and limits are controlled by each provider and may change
   <p><em>A native Codex session in FCC's browser UI.</em></p>
 </div>
 
+## Android (in development)
+
+> [!IMPORTANT]
+> Android support is not released yet. There is currently **no installable APK** and the existing desktop installer is not an Android installer. Do not follow the macOS/Linux or Windows installation commands below on Android. The steps here only check whether an Android device is a plausible target; they do not install or run FCC.
+
+### Android compatibility preflight (Termux)
+
+1. Install **Termux** from its official source: [termux.dev](https://termux.dev/). Avoid unofficial repackaged APKs.
+2. Open Termux and update its package index:
+
+   ```sh
+   pkg update
+   ```
+
+3. Install Git and curl:
+
+   ```sh
+   pkg install git curl
+   ```
+
+4. Download this development branch:
+
+   ```sh
+   git clone --branch android-support-v1 --single-branch https://github.com/cooperyahooicloudhotmailgmail-crypto/free-claude-code.git
+   cd free-claude-code
+   ```
+
+5. Run the read-only environment check:
+
+   ```sh
+   sh scripts/android/check-environment.sh
+   ```
+
+The check reports the device architecture and whether basic tools are present. It does not install dependencies, change Android settings, access personal files, or prove that FCC's Python dependencies and coding agents work on Android.
+
+**Do not run the desktop install script in Termux.** Android runtime and dependency compatibility are still being assessed. A separate Android installation guide will be published after a supported runtime is implemented and tested. An APK will be linked here only after a real build has succeeded and the app has been validated; until then, no APK download is available.
+
+For the development requirements and current status, see [Android support plan](docs/ANDROID_SUPPORT_V1_PLAN.md) and [APK deliverable requirements](docs/ANDROID_APK_DELIVERABLE.md).
+
+---
+
 ## Quick Start
 
 <a id="install"></a>
