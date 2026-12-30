@@ -64,7 +64,8 @@ else
     fail "Home directory is not writable"
 fi
 
-if [ -d "$PREFIX/tmp" ] && [ -w "$PREFIX/tmp" ]; then
+termux_tmp="${PREFIX:-/nonexistent}/tmp"
+if [ -d "$termux_tmp" ] && [ -w "$termux_tmp" ]; then
     pass "Termux temporary directory is writable"
 else
     warn "Termux temporary directory is not writable or PREFIX is unavailable"
