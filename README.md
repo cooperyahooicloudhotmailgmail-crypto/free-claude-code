@@ -11,7 +11,7 @@ Run Free Claude Code directly on an Android phone or tablet through Termux. This
 </div>
 
 > [!WARNING]
-> **Android support is not ready for normal installation yet.** The instructions below prepare and check your Android environment; they do not install a working FCC runtime. The project currently pins **Python 3.14.10 exactly**, and the complete dependency set has not yet been proven on Termux. Do not try the desktop installer in Termux. Do not treat a successful environment check as proof that FCC works.
+> **Android support is not ready for normal installation yet.** The instructions below prepare and check your Android environment; they do not install a working FCC runtime. The project currently requires **Python 3.14.10 or newer, but below 3.15**, and the complete dependency set has not yet been proven on Termux. Do not try the desktop installer in Termux. Do not treat a successful environment check as proof that FCC works.
 
 ## 1. What this Android version is
 
@@ -67,7 +67,7 @@ pkg-config --version
 
 The initial target is ARM64. The architecture command should normally report `aarch64` or `arm64`.
 
-**Important Python requirement:** the current project metadata says `==3.14.10`. A different Python version is not currently confirmed as compatible. Do not try to bypass this requirement or force-install FCC if Termux provides a different version.
+**Important Python requirement:** the current project metadata requires `>=3.14.10,<3.15`. A different Python version is not currently confirmed as compatible. Do not try to bypass this requirement or force-install FCC if Termux provides a different version.
 
 ## 6. Download the Android development branch
 
