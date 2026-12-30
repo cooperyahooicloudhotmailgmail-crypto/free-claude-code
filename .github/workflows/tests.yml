@@ -19,7 +19,11 @@ env:
 
 # Every checkout uses this event's fixed merge commit, including for fork PRs.
 on:
+  push:
+    branches:
+      - main
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -77,7 +81,7 @@ jobs:
         run: ${{ matrix.run }}
 
       - name: Reject new errors hidden by a baseline update
-        if: matrix.id == 'pyrefly-check'
+        if: matrix.id == 'pyrefly-check' && github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
