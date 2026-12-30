@@ -1,0 +1,47 @@
+name: Android preflight checks
+
+on:
+  push:
+    branches:
+      - android-support-v1
+    paths:
+      - "scripts/android/**"
+      - "docs/ANDROID_SUPPORT_V1_PLAN.md"
+      - "docs/ANDROID_APK_DELIVERABLE.md"
+      - ".github/workflows/android-preflight.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "scripts/android/**"
+      - "docs/ANDROID_SUPPORT_V1_PLAN.md"
+      - "docs/ANDROID_APK_DELIVERABLE.md"
+      - ".github/workflows/android-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-preflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight-script:
+    name: Validate Android preflight script
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Check shell syntax
+        run: sh -n scripts/android/check-environment.sh
+      - name: Check whitespace and patch integrity
+        run: git diff --check
+      - name: Check safe preflight properties
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq 'This script does not install packages, change settings, or access user files.' scripts/android/check-environment.sh
+          grep -Fq 'does not prove that all native' scripts/android/check-environment.sh
+          grep -Fq 'requires Python 3.14.10' docs/ANDROID_SUPPORT_V1_PLAN.md || grep -Fq 'exactly Python 3.14.10' docs/ANDROID_SUPPORT_V1_PLAN.md
+          ! grep -Eq '(^|[[:space:]])(rm|rm -rf|sudo)([[:space:]]|$)' scripts/android/check-environment.sh
