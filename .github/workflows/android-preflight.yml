@@ -1,11 +1,12 @@
-# Re-triggered after a GitHub Actions startup failure; run the full preflight on push.
 name: Android preflight checks
 
 on:
   push:
     branches:
+      - main
       - android-support-v1
     paths:
+      - "README.md"
       - "pyproject.toml"
       - "uv.lock"
       - "src/**"
